@@ -1,10 +1,13 @@
 const http = require('http');
 const fs = require('fs/promises');
 const path = require('path');
-
+const {
+    addCalculation,
+    getHistory,
+    clearHistory
+} = require('./lib/storage');
 const { calculateOrder } = require('./lib/calculator');
 const { validateOrder } = require('./lib/validate');
-
 const {
     sendHtml,
     sendJson,
@@ -20,7 +23,8 @@ const allowedMethods = {
     '/calculate': 'POST',
     '/api/calculate': 'GET',
     '/about': 'GET',
-    '/api/history': 'GET, DELETE'
+    '/api/history': 'GET, DELETE',
+    '/history': 'GET',
 };
 
 function escapeHtml(value) {
@@ -33,6 +37,15 @@ function escapeHtml(value) {
 }
 
 const server = http.createServer(async (req, res) => {
+    const startTime = Date.now();
+
+    res.on('finish', () => {
+        const duration = Date.now() - startTime;
+
+        console.log(
+            `${new Date().toISOString()} ${req.method} ${req.url} ${res.statusCode} ${duration}ms`
+        );
+    });
     const url = new URL(req.url, 'http://localhost');
 
     try {
@@ -110,6 +123,7 @@ const server = http.createServer(async (req, res) => {
 
             const input = validation.values;
             const result = calculateOrder(input);
+            await addCalculation(input, result);
 
             return sendHtml(res, 200, `
         <!DOCTYPE html>
@@ -151,7 +165,7 @@ const server = http.createServer(async (req, res) => {
 
                 <footer>
                     <p>Ulzhan Musakhan | Student ID: 252128</p>
-                    <p>Variant 15 — Restaurant and Food Delivery</p>
+                    <p>Variant 15 | Restaurant and Food Delivery</p>
                 </footer>
             </main>
         </body>
@@ -171,12 +185,77 @@ const server = http.createServer(async (req, res) => {
 
             const input = validation.values;
             const result = calculateOrder(input);
+            const record = await addCalculation(input, result);
 
             return sendJson(res, 200, {
                 input,
                 result,
-                calculatedAt: new Date().toISOString()
+                calculatedAt: record.createdAt
             });
+        } else if (req.method === 'GET' && url.pathname === '/api/history') {
+            const rawLimit = url.searchParams.get('limit') ?? '20';
+            const limit = Number(rawLimit);
+
+            if (rawLimit.trim() === '' ||
+                !Number.isInteger(limit) ||
+                limit < 1 ||
+                limit > 100) {
+                return sendJson(res, 400, {
+                    error: 'ValidationError',
+                    details: {
+                        limit: 'Limit must be an integer between 1 and 100'
+                    }
+                });
+            }
+
+            const history = await getHistory(limit);
+
+            return sendJson(res, 200, history);
+
+        } else if (req.method === 'DELETE' && url.pathname === '/api/history') {
+            await clearHistory();
+
+            res.writeHead(204);
+            return res.end();
+        } else if (req.method === 'GET' && url.pathname === '/history') {
+            const history = await getHistory(10);
+
+            const items = history.map(record => `
+        <div class="history-item">
+            <p>Date: ${escapeHtml(record.createdAt)}</p>
+            <p>Subtotal: ${record.input.subtotal.toFixed(2)} KZT</p>
+            <p>Distance: ${record.input.distance} km</p>
+            <p>Category: ${escapeHtml(record.result.category)}</p>
+            <h3>Total: ${record.result.total.toFixed(2)} KZT</h3>
+        </div>
+    `).join('');
+
+            return sendHtml(res, 200, `
+        <!DOCTYPE html>
+        <html lang="en">
+        <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>Calculation History</title>
+            <link rel="stylesheet" href="/style.css">
+        </head>
+        <body>
+            <main class="container">
+                <h1>Calculation History</h1>
+                <p>Last 10 calculations</p>
+
+                ${items || '<p>No calculations yet.</p>'}
+                <p class="history-link">
+                <a href="/">Calculate again</a>
+                </p>
+                <footer>
+                    <p>Ulzhan Musakhan | Student ID: 252128</p>
+                    <p>Variant 15 | Restaurant and Food Delivery</p>
+                </footer>
+            </main>
+        </body>
+        </html>
+    `);
 
         } else if (req.method === 'GET' && url.pathname === '/about') {
             return sendHtml(res, 200, `
@@ -199,10 +278,10 @@ const server = http.createServer(async (req, res) => {
                 <p>Restaurant and Food Delivery</p>
 
                 <a class="back-link" href="/">Calculate again</a>
-
+                <p><a href="/history">View calculation history</a></p>
                 <footer>
                     <p>Ulzhan Musakhan | Student ID: 252128</p>
-                    <p>Variant 15 — Restaurant and Food Delivery</p>
+                    <p>Variant 15 | Restaurant and Food Delivery</p>
                 </footer>
             </main>
         </body>
@@ -248,7 +327,9 @@ const server = http.createServer(async (req, res) => {
             return sendHtml(res, 413, `
         <h1>413 Payload Too Large</h1>
         <p>Request body must not exceed 10 KB.</p>
-        <a href="/">Calculate again</a>
+        <p class="history-link">
+            <a href="/">Calculate again</a>
+        </p>
         <footer>Ulzhan Musakhan | Student ID: 252128</footer>
     `);
         }
