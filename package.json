@@ -1,0 +1,13 @@
+{
+  "name": "wt2-15-musakhan",
+  "version": "1.0.0",
+  "description": "Restaurant and Food Delivery",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test"
+  },
+  "type": "commonjs",
+  "dependencies": {}
+}

@@ -1,0 +1,148 @@
+[
+  {
+    "id": "9078114d-1570-423f-bb70-fb5ac455058f",
+    "studentName": "Ulzhan Musakhan",
+    "studentId": "252128",
+    "input": {
+      "subtotal": 1000,
+      "distance": 3,
+      "rushHour": true,
+      "promoCode": "STUDENT10",
+      "tip": 10
+    },
+    "result": {
+      "deliveryFee": 750,
+      "discount": 100,
+      "tipAmount": 100,
+      "total": 1750,
+      "category": "rush_hour"
+    },
+    "createdAt": "2026-12-13T22:08:20.140Z"
+  },
+  {
+    "id": "61efc488-ea28-4ce3-a464-b261b0101336",
+    "input": {
+      "subtotal": 5000,
+      "distance": 5,
+      "rushHour": true,
+      "promoCode": "",
+      "tip": 5
+    },
+    "result": {
+      "deliveryFee": 1200,
+      "discount": 0,
+      "tipAmount": 250,
+      "total": 6450,
+      "category": "rush_hour"
+    },
+    "createdAt": "2026-12-13T22:08:59.946Z"
+  },
+  {
+    "id": "8014ac88-3515-4d44-8a66-77845f24c836",
+    "input": {
+      "subtotal": 45454,
+      "distance": 4,
+      "rushHour": false,
+      "promoCode": "",
+      "tip": 8
+    },
+    "result": {
+      "deliveryFee": 0,
+      "discount": 0,
+      "tipAmount": 3636.32,
+      "total": 49090.32,
+      "category": "free_delivery"
+    },
+    "createdAt": "2026-12-13T22:11:35.357Z"
+  },
+  {
+    "id": "ff844be5-d0ec-40da-9c84-6024fed4fb89",
+    "input": {
+      "subtotal": 5000,
+      "distance": 3,
+      "rushHour": false,
+      "promoCode": "",
+      "tip": 0
+    },
+    "result": {
+      "deliveryFee": 500,
+      "discount": 0,
+      "tipAmount": 0,
+      "total": 5500,
+      "category": "standard"
+    },
+    "createdAt": "2026-12-13T22:16:03.153Z"
+  },
+  {
+    "id": "c8289af0-8842-4700-b609-c65f35bfa030",
+    "input": {
+      "subtotal": 5000,
+      "distance": 3,
+      "rushHour": false,
+      "promoCode": "",
+      "tip": 0
+    },
+    "result": {
+      "deliveryFee": 500,
+      "discount": 0,
+      "tipAmount": 0,
+      "total": 5500,
+      "category": "standard"
+    },
+    "createdAt": "2026-12-13T22:16:03.155Z"
+  },
+  {
+    "id": "0587abc2-e5ff-41f1-aedf-5b5c8de33288",
+    "input": {
+      "subtotal": 5000,
+      "distance": 3,
+      "rushHour": false,
+      "promoCode": "",
+      "tip": 0
+    },
+    "result": {
+      "deliveryFee": 500,
+      "discount": 0,
+      "tipAmount": 0,
+      "total": 5500,
+      "category": "standard"
+    },
+    "createdAt": "2026-12-13T22:16:03.157Z"
+  },
+  {
+    "id": "f1d91f0b-84e2-47bc-b964-c64edafa8ac1",
+    "input": {
+      "subtotal": 5000,
+      "distance": 3,
+      "rushHour": false,
+      "promoCode": "",
+      "tip": 0
+    },
+    "result": {
+      "deliveryFee": 500,
+      "discount": 0,
+      "tipAmount": 0,
+      "total": 5500,
+      "category": "standard"
+    },
+    "createdAt": "2026-12-13T22:16:03.159Z"
+  },
+  {
+    "id": "f9e9dd5b-952c-4d74-b2e5-8a3de92fb588",
+    "input": {
+      "subtotal": 5000,
+      "distance": 3,
+      "rushHour": false,
+      "promoCode": "",
+      "tip": 0
+    },
+    "result": {
+      "deliveryFee": 500,
+      "discount": 0,
+      "tipAmount": 0,
+      "total": 5500,
+      "category": "standard"
+    },
+    "createdAt": "2026-12-13T22:16:03.162Z"
+  }
+]
