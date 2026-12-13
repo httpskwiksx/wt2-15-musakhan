@@ -1,0 +1,36 @@
+# AI Usage Disclosure
+
+## AI Tool
+
+OpenAI ChatGPT
+
+## Purpose of Usage
+
+ChatGPT was used as a learning and programming assistant
+during the development of Assignment 1.
+
+## AI Assistance
+
+- Clarifying assignment requirements.
+- Explaining Node.js concepts and implementation approaches.
+- Providing code examples and implementation guidance.
+- Reviewing code and identifying potential errors.
+- Assisting with debugging and testing.
+- Providing suggestions for UI improvements.
+- Generating the background image.
+- Assisting with documentation.
+
+## My Contribution
+
+I created and configured the project locally using WebStorm,
+implemented the calculator and validation logic, and wrote
+the HTTP utility and storage modules while studying the
+provided explanations and examples.
+
+I adapted and integrated the suggested code into my project,
+customized the user interface, tested the application using
+the browser, Postman and the terminal, and corrected issues
+identified during development.
+
+I also managed the Git repository, created meaningful commits
+and verified the application functionality.

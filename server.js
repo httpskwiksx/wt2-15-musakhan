@@ -278,6 +278,9 @@ const server = http.createServer(async (req, res) => {
                 <p>Restaurant and Food Delivery</p>
 
                 <a class="back-link" href="/">Calculate again</a>
+                <p class="history-link">
+                    <a href="/history">View calculation history</a>
+                </p>
                 <p><a href="/history">View calculation history</a></p>
                 <footer>
                     <p>Ulzhan Musakhan | Student ID: 252128</p>
