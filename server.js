@@ -162,7 +162,10 @@ const server = http.createServer(async (req, res) => {
                 </h2>
 
                 <a class="back-link" href="/">Calculate again</a>
-
+                <p class="history-link">
+                    <a href="/history">View calculation history</a>
+                </p>
+                
                 <footer>
                     <p>Ulzhan Musakhan | Student ID: 252128</p>
                     <p>Variant 15 | Restaurant and Food Delivery</p>
@@ -281,7 +284,6 @@ const server = http.createServer(async (req, res) => {
                 <p class="history-link">
                     <a href="/history">View calculation history</a>
                 </p>
-                <p><a href="/history">View calculation history</a></p>
                 <footer>
                     <p>Ulzhan Musakhan | Student ID: 252128</p>
                     <p>Variant 15 | Restaurant and Food Delivery</p>
