@@ -106,3 +106,51 @@ select:focus {
         font-size: 22px;
     }
 }
+.category {
+    padding: 10px;
+    border-radius: 6px;
+    font-weight: bold;
+    text-transform: capitalize;
+}
+
+.standard {
+    background-color: #e3f2fd;
+    color: #1565c0;
+}
+
+.rush_hour {
+    background-color: #fff3cd;
+    color: #856404;
+}
+
+.free_delivery {
+    background-color: #d4edda;
+    color: #155724;
+}
+
+.total {
+    text-align: center;
+    color: #d96a20;
+    padding: 15px;
+    border-top: 1px solid #efb6c1;
+}
+
+.back-link {
+    display: block;
+    text-align: center;
+    color: #d96a20;
+    font-weight: bold;
+    margin-top: 20px;
+}
+
+.errors {
+    background-color: #ffe4e4;
+    color: #a12020;
+    padding: 15px;
+    border-radius: 6px;
+    margin-bottom: 15px;
+}
+
+.errors h2 {
+    font-size: 18px;
+}
