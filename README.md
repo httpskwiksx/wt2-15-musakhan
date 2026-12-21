@@ -229,7 +229,7 @@ and XSS protection.
 
 ### XSS Protection
 
-![XSS test](screenshots/axss-test.png)
+![XSS test](screenshots/xss-test.png)
 
 ### Successful Deletion
 
