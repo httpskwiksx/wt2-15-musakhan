@@ -1,22 +1,11 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-    <title>Error <%= status %></title>
-    <link rel="stylesheet" href="/style.css">
-</head>
-<body>
-<main>
-    <h1>Error <%= status %></h1>
-    <p><%= message %></p>
+<%- include('partials/header', {
+title: 'Error ' + status
+}) %>
 
-    <a href="/">Back to home</a>
-</main>
+<h2>Error <%= status %></h2>
 
-<footer>
-    Ulzhan Musakhan | Student ID: 252128
-</footer>
-</body>
-</html>
+<p><%= message %></p>
+
+<a href="/">Back to home</a>
+
+<%- include('partials/footer') %>

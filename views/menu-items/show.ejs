@@ -1,0 +1,39 @@
+<%- include('../partials/header', { title: item.name }) %>
+
+<h2><%= item.name %></h2>
+<% if (query.msg === 'created') { %>
+    <div class="success">Dish created successfully.</div>
+<% } %>
+
+<% if (query.msg === 'updated') { %>
+    <div class="success">Dish updated successfully.</div>
+<% } %>
+
+<div class="item-details">
+    <p>Category: <%= item.category %></p>
+    <p>Price: <%= item.price %> KZT</p>
+    <p>Weight: <%= item.weightG %> g</p>
+
+    <p>Vegetarian:
+        <%= item.isVegetarian ? 'Yes' : 'No' %>
+    </p>
+
+    <p>Available:
+        <%= item.available ? 'Yes' : 'No' %>
+    </p>
+
+    <p>Created: <%= item.createdAt %></p>
+    <p>Updated: <%= item.updatedAt %></p>
+</div>
+
+<a href="/menu-items/<%= item.id %>/edit">Edit dish</a>
+<form action="/menu-items/<%= item.id %>/delete"
+      method="POST"
+      onsubmit="return confirm('Delete this dish?')">
+
+    <button type="submit">Delete dish</button>
+
+</form>
+<a href="/menu-items">Back to menu</a>
+
+<%- include('../partials/footer') %>

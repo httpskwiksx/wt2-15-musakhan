@@ -28,7 +28,12 @@ function errorHandler(err, req, res, next) {
             fields: err.fields
         });
     }
-
+    if (res.locals.form && (status === 400 || status === 409)) {
+        return res.status(status).render('menu-items/form', {
+            ...res.locals.form,
+            errors: err.fields || { general: message }
+        });
+    }
     return res.status(status).render('error', {
         status,
         message
