@@ -34,3 +34,13 @@ identified during development.
 
 I also managed the Git repository, created meaningful commits
 and verified the application functionality.
+## Assignment 2
+
+ChatGPT was used to clarify assignment requirements,
+explain Express and MVC architecture, provide code
+examples, review implementation, assist with testing,
+improve CSS styling and prepare documentation.
+
+I adapted and integrated the suggested code, tested
+the application using the browser and Postman,
+corrected errors and managed Git commits.
