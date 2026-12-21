@@ -1,0 +1,93 @@
+<%- include('../partials/header', { title: 'Menu' }) %>
+
+<h2>Restaurant Menu</h2>
+<% if (query.msg === 'deleted') { %>
+    <div class="success">Dish deleted successfully.</div>
+<% } %>
+
+<a href="/menu-items/new">Add new dish</a>
+
+<form action="/menu-items" method="GET">
+    <label for="q">Search</label>
+    <input type="text" id="q" name="q"
+           value="<%= query.q || '' %>">
+
+    <label for="category">Category</label>
+    <select id="category" name="category">
+        <option value="">All categories</option>
+
+        <% categories.forEach(category => { %>
+            <option value="<%= category %>"
+                    <%= query.category === category ? 'selected' : '' %>>
+                <%= category %>
+            </option>
+        <% }); %>
+    </select>
+
+    <label for="sort">Sort by</label>
+    <select id="sort" name="sort">
+        <option value="name"
+                <%= query.sort === 'name' ? 'selected' : '' %>>
+            Name
+        </option>
+        <option value="price"
+                <%= query.sort === 'price' ? 'selected' : '' %>>
+            Price
+        </option>
+        <option value="weightG"
+                <%= query.sort === 'weightG' ? 'selected' : '' %>>
+            Weight
+        </option>
+    </select>
+
+    <label for="order">Order</label>
+    <select id="order" name="order">
+        <option value="asc"
+                <%= query.order === 'asc' ? 'selected' : '' %>>
+            Ascending
+        </option>
+        <option value="desc"
+                <%= query.order === 'desc' ? 'selected' : '' %>>
+            Descending
+        </option>
+    </select>
+
+    <button type="submit">Apply filters</button>
+    <a href="/menu-items">Reset</a>
+</form>
+
+<p>Found: <%= items.length %> dishes</p>
+
+<div class="menu-grid">
+    <% items.forEach(item => { %>
+        <article class="menu-card">
+            <h3><%= item.name %></h3>
+
+            <p>Category: <%= item.category %></p>
+            <p>Price: <%= item.price %> KZT</p>
+            <p>Weight: <%= item.weightG %> g</p>
+
+            <p>
+                <%= item.isVegetarian
+                        ? 'Vegetarian'
+                        : 'Non-vegetarian' %>
+            </p>
+
+            <p>
+                <%= item.available
+                        ? 'Available'
+                        : 'Unavailable' %>
+            </p>
+
+            <a href="/menu-items/<%= item.id %>">
+                View details
+            </a>
+        </article>
+    <% }); %>
+</div>
+
+<% if (items.length === 0) { %>
+    <p>No dishes found.</p>
+<% } %>
+
+<%- include('../partials/footer') %>

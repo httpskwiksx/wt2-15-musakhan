@@ -1,0 +1,100 @@
+const service = require('../services/menu-items.service');
+
+async function list(req, res) {
+    const items = await service.getAll(req.query);
+
+    if (req.originalUrl.startsWith('/api/')) {
+        return res.json(items);
+    }
+
+    return res.render('menu-items/list', {
+        items,
+        categories: service.categories,
+        query: req.query
+    });
+}
+
+function show(req, res) {
+    if (req.originalUrl.startsWith('/api/')) {
+        return res.json(req.item);
+    }
+
+    return res.render('menu-items/show', {
+        item: req.item,
+        query: req.query
+    });
+}
+function newForm(req, res) {
+    return res.render('menu-items/form', {
+        title: 'Add new dish',
+        action: '/menu-items',
+        item: {},
+        errors: {},
+        categories: service.categories
+    });
+}
+
+function editForm(req, res) {
+    return res.render('menu-items/form', {
+        title: 'Edit dish',
+        action: '/menu-items/' + req.item.id,
+        item: req.item,
+        errors: {},
+        categories: service.categories
+    });
+}
+async function create(req, res) {
+    const item = await service.create(req.validated);
+
+    return res.redirect(
+        303, '/menu-items/' + item.id + '?msg=created'
+    );
+}
+
+async function update(req, res) {
+    const item = await service.update(
+        req.item.id,
+        req.validated
+    );
+
+    return res.redirect(
+        303, '/menu-items/' + item.id + '?msg=updated'
+    );
+}
+async function remove(req, res) {
+    await service.remove(req.item.id);
+
+    return res.redirect(303, '/menu-items?msg=deleted');
+}
+function prepareCreateForm(req, res, next) {
+    res.locals.form = {
+        title: 'Add new dish',
+        action: '/menu-items',
+        item: req.body || {},
+        categories: service.categories
+    };
+
+    next();
+}
+
+function prepareEditForm(req, res, next) {
+    res.locals.form = {
+        title: 'Edit dish',
+        action: '/menu-items/' + req.item.id,
+        item: req.body || {},
+        categories: service.categories
+    };
+
+    next();
+}
+module.exports = {
+    list,
+    show,
+    newForm,
+    editForm,
+    create,
+    update,
+    remove,
+    prepareCreateForm,
+    prepareEditForm
+};

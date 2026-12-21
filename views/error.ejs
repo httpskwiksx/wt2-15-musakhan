@@ -1,0 +1,11 @@
+<%- include('partials/header', {
+title: 'Error ' + status
+}) %>
+
+<h2>Error <%= status %></h2>
+
+<p><%= message %></p>
+
+<a href="/">Back to home</a>
+
+<%- include('partials/footer') %>

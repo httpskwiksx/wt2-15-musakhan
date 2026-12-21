@@ -1,0 +1,73 @@
+<%- include('../partials/header', { title }) %>
+
+<h2><%= title %></h2>
+
+<% if (Object.keys(errors).length > 0) { %>
+    <div class="errors">
+        <h3>Validation errors</h3>
+
+        <ul>
+            <% Object.values(errors).forEach(error => { %>
+                <li><%= error %></li>
+            <% }); %>
+        </ul>
+    </div>
+<% } %>
+
+<form action="<%= action %>" method="POST">
+
+    <label for="name">Dish name</label>
+    <input type="text" id="name" name="name"
+           value="<%= item.name ?? '' %>"
+           minlength="2" maxlength="100" required>
+
+    <label for="category">Category</label>
+    <select id="category" name="category" required>
+        <% categories.forEach(category => { %>
+            <option value="<%= category %>"
+                    <%= item.category === category ? 'selected' : '' %>>
+                <%= category %>
+            </option>
+        <% }); %>
+    </select>
+
+    <label for="price">Price (KZT)</label>
+    <input type="number" id="price" name="price"
+           value="<%= item.price ?? '' %>"
+           min="0.01" step="any" required>
+
+    <label for="weightG">Weight (g)</label>
+    <input type="number" id="weightG" name="weightG"
+           value="<%= item.weightG ?? '' %>"
+           min="1" step="1" required>
+
+    <label for="isVegetarian">Vegetarian</label>
+    <select id="isVegetarian" name="isVegetarian" required>
+        <option value="false"
+                <%= String(item.isVegetarian) === 'false' ? 'selected' : '' %>>
+            No
+        </option>
+        <option value="true"
+                <%= String(item.isVegetarian) === 'true' ? 'selected' : '' %>>
+            Yes
+        </option>
+    </select>
+
+    <label for="available">Available</label>
+    <select id="available" name="available" required>
+        <option value="true"
+                <%= String(item.available) === 'true' ? 'selected' : '' %>>
+            Yes
+        </option>
+        <option value="false"
+                <%= String(item.available) === 'false' ? 'selected' : '' %>>
+            No
+        </option>
+    </select>
+
+    <button type="submit">Save dish</button>
+
+    <a href="/menu-items">Cancel</a>
+</form>
+
+<%- include('../partials/footer') %>
