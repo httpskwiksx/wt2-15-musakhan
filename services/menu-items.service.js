@@ -68,6 +68,12 @@ async function getAll(query = {}) {
     return items;
 }
 async function getById(id) {
+    const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+    if (!uuidPattern.test(id)) {
+        throw createError('Invalid UUID', 'ValidationError');
+    }
+
     const item = await repository.findById(id);
 
     if (!item) {

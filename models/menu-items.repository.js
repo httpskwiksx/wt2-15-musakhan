@@ -1,103 +1,92 @@
-const fs = require('fs/promises');
-const path = require('path');
-const { randomUUID } = require('crypto');
+const pool = require('../db/pool');
 
-const filePath = path.join(
-    __dirname, '..', 'data', 'menu-items.json'
-);
-let queue = Promise.resolve();
+function mapItem(row) {
+    if (!row) return null;
 
-function enqueue(operation) {
-    const task = queue.then(operation);
-
-    queue = task.catch(() => {});
-
-    return task;
-}
-async function readItems() {
-    const data = await fs.readFile(filePath, 'utf8');
-    const items = JSON.parse(data);
-
-    if (!Array.isArray(items)) {
-        throw new Error('Invalid menu items format');
-    }
-
-    return items;
+    return {
+        id: row.id,
+        name: row.name,
+        category: row.category,
+        price: Number(row.price),
+        weightG: row.weight_g,
+        isVegetarian: row.is_vegetarian,
+        available: row.available,
+        createdAt: row.created_at.toISOString(),
+        updatedAt: row.updated_at.toISOString()
+    };
 }
 
-async function writeItems(items) {
-    await fs.writeFile(
-        filePath,
-        JSON.stringify(items, null, 2),
-        'utf8'
+async function findAll() {
+    const result = await pool.query(
+        'SELECT * FROM menu_items'
     );
+
+    return result.rows.map(mapItem);
 }
-function findAll() {
-    return enqueue(() => readItems());
+
+async function findById(id) {
+    const result = await pool.query(
+        'SELECT * FROM menu_items WHERE id = $1',
+        [id]
+    );
+
+    return mapItem(result.rows[0]);
 }
 
-function findById(id) {
-    return enqueue(async () => {
-        const items = await readItems();
+async function create(values) {
+    const result = await pool.query(
+        `INSERT INTO menu_items
+        (name, category, price, weight_g, is_vegetarian, available)
+        VALUES ($1, $2, $3, $4, $5, $6)
+        RETURNING *`,
+        [
+            values.name,
+            values.category,
+            values.price,
+            values.weightG,
+            values.isVegetarian,
+            values.available
+        ]
+    );
 
-        return items.find(item => item.id === id);
-    });
+    return mapItem(result.rows[0]);
 }
-function create(values) {
-    return enqueue(async () => {
-        const items = await readItems();
-        const now = new Date().toISOString();
 
-        const item = {
-            ...values,
-            id: randomUUID(),
-            createdAt: now,
-            updatedAt: now
-        };
+async function update(id, values) {
+    const result = await pool.query(
+        `UPDATE menu_items
+         SET name = $1,
+             category = $2,
+             price = $3,
+             weight_g = $4,
+             is_vegetarian = $5,
+             available = $6,
+             updated_at = NOW()
+         WHERE id = $7
+         RETURNING *`,
+        [
+            values.name,
+            values.category,
+            values.price,
+            values.weightG,
+            values.isVegetarian,
+            values.available,
+            id
+        ]
+    );
 
-        items.push(item);
-        await writeItems(items);
-
-        return item;
-    });
+    return mapItem(result.rows[0]);
 }
-function update(id, values) {
-    return enqueue(async () => {
-        const items = await readItems();
-        const index = items.findIndex(item => item.id === id);
 
-        if (index === -1) {
-            return null;
-        }
+async function remove(id) {
+    const result = await pool.query(
+        'DELETE FROM menu_items WHERE id = $1',
+        [id]
+    );
 
-        items[index] = {
-            ...items[index],
-            ...values,
-            id: items[index].id,
-            createdAt: items[index].createdAt,
-            updatedAt: new Date().toISOString()
-        };
-
-        await writeItems(items);
-
-        return items[index];
-    });
+    return result.rowCount > 0;
 }
-function remove(id) {
-    return enqueue(async () => {
-        const items = await readItems();
-        const index = items.findIndex(item => item.id === id);
 
-        if (index === -1) {
-            return false;
-        }
-
-        items.splice(index, 1);
-        await writeItems(items);
-
-        return true;
-    });
-}
 module.exports = {
     findAll,
     findById,

@@ -6,7 +6,10 @@ function errorHandler(err, req, res, next) {
     const statuses = {
         ValidationError: 400,
         NotFound: 404,
-        Conflict: 409
+        Conflict: 409,
+        '23505': 409,
+        '23503': 409,
+        '23514': 400
     };
 
     const status = err.status || statuses[err.code] || 500;
