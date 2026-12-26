@@ -26,4 +26,6 @@ router.get('/menu-items/:id/order-items',
 
 router.get('/reports/sales', controller.salesReport);
 
+router.post('/menu-items/:id/order-items',
+    loadItem, controller.createOrderItem);
 module.exports = router;

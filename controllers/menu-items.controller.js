@@ -117,6 +117,14 @@ async function salesReport(req, res) {
     const report = await service.getSalesReport();
     return res.json(report);
 }
+async function createOrderItem(req, res) {
+    const item = await service.createOrderItem(
+        req.item.id,
+        req.body
+    );
+
+    return res.status(201).json(item);
+}
 module.exports = {
     list,
     show,
@@ -128,5 +136,6 @@ module.exports = {
     prepareCreateForm,
     prepareEditForm,
     orderItems,
-    salesReport
+    salesReport,
+    createOrderItem,
 };

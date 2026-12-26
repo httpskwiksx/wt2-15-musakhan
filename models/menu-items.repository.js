@@ -166,6 +166,53 @@ async function getSalesReport() {
 
     return result.rows;
 }
+async function createOrderItem(id, customerEmail, quantity) {
+    const client = await pool.connect();
+
+    try {
+        await client.query('BEGIN');
+
+        const menu = await client.query(
+            'SELECT price FROM menu_items WHERE id = $1 FOR SHARE',
+            [id]
+        );
+
+        if (!menu.rows.length) {
+            throw Object.assign(
+                new Error('Menu item not found'),
+                { code: 'NotFound' }
+            );
+        }
+
+        const order = await client.query(`
+            INSERT INTO orders (customer_email)
+            VALUES ($1)
+            RETURNING id
+        `, [customerEmail]);
+
+        const result = await client.query(`
+            INSERT INTO order_items
+            (order_id, menu_item_id, quantity, unit_price)
+            VALUES ($1, $2, $3, $4)
+            RETURNING *
+        `, [
+            order.rows[0].id,
+            id,
+            quantity,
+            menu.rows[0].price
+        ]);
+
+        await client.query('COMMIT');
+
+        return result.rows[0];
+
+    } catch (error) {
+        await client.query('ROLLBACK');
+        throw error;
+    } finally {
+        client.release();
+    }
+}
 module.exports = {
     findAll,
     findById,
@@ -175,4 +222,5 @@ module.exports = {
     findFiltered,
     findOrderItems,
     getSalesReport,
+    createOrderItem,
 };

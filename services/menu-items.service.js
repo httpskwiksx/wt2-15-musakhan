@@ -121,7 +121,24 @@ async function getOrderItems(id) {
 async function getSalesReport() {
     return repository.getSalesReport();
 }
+async function createOrderItem(id, values = {}) {
+    const { customerEmail, quantity } = values;
 
+    if (typeof customerEmail !== 'string' ||
+        customerEmail.length > 255 ||
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) {
+        throw createError('Invalid email', 'ValidationError');
+    }
+
+    if (!Number.isInteger(quantity) || quantity < 1 ||
+        quantity > 2147483647) {
+        throw createError('Invalid quantity', 'ValidationError');
+    }
+
+    return repository.createOrderItem(
+        id, customerEmail, quantity
+    );
+}
 module.exports = {
     categories,
     sortFields,
@@ -132,4 +149,5 @@ module.exports = {
     remove,
     getOrderItems,
     getSalesReport,
+    createOrderItem,
 };
