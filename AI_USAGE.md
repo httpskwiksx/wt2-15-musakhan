@@ -44,3 +44,15 @@ improve CSS styling and prepare documentation.
 I adapted and integrated the suggested code, tested
 the application using the browser and Postman,
 corrected errors and managed Git commits.
+## Assignment 3
+
+ChatGPT was used as a learning and programming assistant
+to clarify assignment requirements, explain PostgreSQL
+concepts, provide code examples, assist with debugging,
+prepare Postman tests and review documentation.
+
+I implemented and configured the application locally,
+adapted the provided examples, created the database,
+integrated the modules, tested the API endpoints,
+verified transaction rollback, resolved errors
+and independently managed Git commits and pushes.

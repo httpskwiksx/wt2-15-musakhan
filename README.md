@@ -1,252 +1,229 @@
-
 # Restaurant and Food Delivery
 
-## Assignment 2 — Web Application Architecture with Express
+## Assignment 3 — PostgreSQL and API Integration
 
 - Student: Ulzhan Musakhan
 - Student ID: 252128
 - Group: SE-2524
 - Variant: 15
-- Course: Web Technologies 2 (Back End)
+- Course: Web Technologies 2
 
 ## Project Description
 
-A restaurant menu management and food delivery calculator
-application built using Express 5 and EJS.
-
-The application supports creating, reading, updating and
-deleting menu items, searching, filtering and sorting,
-server-side validation, JSON endpoints and delivery
-cost calculation.
+A restaurant management application with menu CRUD,
+delivery cost calculation, PostgreSQL storage,
+REST API, sales reports and external weather integration.
 
 ## Technologies
 
 - Node.js
-- Express 5
+- Express
 - EJS
-- JavaScript (CommonJS)
-- HTML5 and CSS3
-- JSON file storage
-- fs/promises
-- node:test
-- Git and GitHub
+- PostgreSQL
+- node-postgres (pg)
+- dotenv
 - Postman
 
-## Installation and Running
+## Installation
 
-Clone the repository:
+1. Clone the repository.
+2. Run `npm install`.
+3. Create a PostgreSQL database.
+4. Copy `.env.example` to `.env`.
+5. Set DATABASE_URL with your own database credentials.
+6. Run `npm run db:setup`.
+7. Run `npm start`.
 
-```bash
-git clone https://github.com/httpskwiksx/wt2-15-musakhan.git
-cd wt2-15-musakhan
+Open http://localhost:3000.
+
+On Windows PowerShell, use npm.cmd if necessary.
+
+## Architecture
+
+Routes → Controllers → Services → Repository → PostgreSQL
+
+The repository uses parameterized SQL queries with pg.
+This provides direct control over SQL and prevents
+SQL injection. Connections are managed by a shared pool.
+
+The existing EJS pages and delivery calculator from
+previous assignments are preserved.
+
+## ER Diagram
+
+```mermaid
+erDiagram
+    MENU_ITEMS ||--o{ ORDER_ITEMS : contains
+    ORDERS ||--o{ ORDER_ITEMS : includes
+
+    MENU_ITEMS {
+        uuid id PK
+        varchar name UK
+        varchar category
+        numeric price
+        integer weight_g
+        boolean is_vegetarian
+        boolean available
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    ORDERS {
+        uuid id PK
+        varchar customer_email
+        varchar status
+        timestamptz created_at
+    }
+
+    ORDER_ITEMS {
+        uuid id PK
+        uuid order_id FK
+        uuid menu_item_id FK
+        integer quantity
+        numeric unit_price
+        timestamptz created_at
+    }
 ```
 
-Install dependencies:
+## Database Design
 
-```bash
-npm install
+Orders and menu items have a many-to-many relationship
+through the order_items table.
+
+Each relationship with order_items is one-to-many.
+
+Database constraints include:
+
+- Primary and foreign keys.
+- Unique menu item names.
+- Unique order and menu item pairs.
+- Positive prices, weights and quantities.
+- Valid menu categories and order statuses.
+- Indexes on foreign keys and menu item names.
+
+ON DELETE CASCADE removes related order items when
+an order is deleted.
+
+ON DELETE RESTRICT prevents deleting menu items
+referenced by existing orders.
+
+The seed contains 10 menu items, 5 orders and 6 order items.
+
+## REST API
+
+| Method | Endpoint | Success |
+|---|---|---|
+| GET | /api/menu-items | 200 |
+| GET | /api/menu-items/:id | 200 |
+| POST | /api/menu-items | 201 |
+| PUT | /api/menu-items/:id | 200 |
+| DELETE | /api/menu-items/:id | 204 |
+| GET | /api/menu-items/:id/order-items | 200 |
+| POST | /api/menu-items/:id/order-items | 201 |
+| GET | /api/reports/sales | 200 |
+| GET | /api/external/weather?q=Astana | 200 |
+| GET | /api/calculate | 200 |
+
+## Filtering and Pagination
+
+Supported parameters:
+
+- q
+- category
+- sort
+- order
+- page
+- limit (maximum 50)
+
+Example:
+
+GET /api/menu-items?category=dessert&sort=price&order=desc&page=1&limit=5
+
+## Transactions
+
+Order creation inserts records into orders and
+order_items within one transaction.
+
+BEGIN starts the transaction.
+COMMIT saves both operations.
+ROLLBACK cancels all changes if an operation fails.
+
+The database connection is released in finally.
+
+## Sales Report
+
+The report calculates the total quantity sold and
+revenue for each menu item.
+
+```sql
+SELECT m.id, m.name,
+       COALESCE(SUM(oi.quantity), 0)::int AS "totalQuantity",
+       COALESCE(SUM(oi.quantity * oi.unit_price), 0)::float
+           AS revenue
+FROM menu_items m
+LEFT JOIN order_items oi ON m.id = oi.menu_item_id
+GROUP BY m.id, m.name
+ORDER BY revenue DESC;
 ```
 
-Start the application:
+## External API
+
+Open-Meteo provides weather information using a
+city name.
+
+The response includes temperature, precipitation,
+wind speed, weather code and delivery surcharge.
+
+A surcharge of 500 KZT is suggested during precipitation
+or when wind speed is at least 35 km/h.
+
+- Timeout: 5 seconds.
+- Cache duration: 10 minutes.
+- External requests are made on the server.
+- Responses contain only the required fields.
+
+External information can be included in item details:
+
+GET /api/menu-items/:id?include=external&city=Astana
+
+## Error Handling
+
+| Status | Meaning |
+|---|---|
+| 400 | Invalid input |
+| 404 | Resource not found |
+| 409 | Database or business conflict |
+| 500 | Internal server error |
+| 502 | External API failure |
+| 504 | External API timeout |
+
+Database error messages are logged on the server
+and replaced with safe client responses.
+
+## Testing
+
+Import the Postman collection and environment from
+the postman directory.
+
+Select WT2 A3 Local and run Main tests.
+
+The upstream failure test requires temporarily setting
+GEOCODING_URL to http://127.0.0.1:1 in .env.
+Restart the server, run the test, then restore the URL.
+
+Transaction rollback test:
 
 ```bash
-npm start
+node db/test-rollback.js
 ```
 
-Open http://localhost:3000 in your browser.
-
-Development mode:
-
-```bash
-npm run dev
-```
-
-Run tests:
+Previous calculator tests:
 
 ```bash
 npm test
 ```
 
-On Windows PowerShell, npm.cmd can be used instead of npm.
+## Previous Assignments
 
-## Environment Variables
-
-| Variable | Default | Description |
-|---|---|---|
-| PORT | 3000 | HTTP server port |
-
-The available variable is documented in `.env.example`.
-
-## Project Architecture
-
-The application uses the MVC pattern with a separate
-service and repository layer.
-
-| Component | Responsibility |
-|---|---|
-| app.js | Express application configuration |
-| server.js | Starts the HTTP server |
-| routes/ | Routes and middleware configuration |
-| controllers/ | Request and response handling |
-| services/ | Business logic |
-| models/ | JSON file operations |
-| middlewares/ | Logging, validation and error handling |
-| views/ | Server-rendered EJS templates |
-| public/ | CSS and images |
-| lib/ | Calculator, validation and storage modules |
-| data/ | Menu items and calculation history |
-
-## Menu Item Fields
-
-| Field | Type |
-|---|---|
-| id | UUID |
-| name | String |
-| category | Enum |
-| price | Number |
-| weightG | Integer |
-| isVegetarian | Boolean |
-| available | Boolean |
-| createdAt | Date |
-| updatedAt | Date |
-
-The JSON file contains eight initial menu items,
-including Ulzhan Musakhan Special Burger.
-
-## Web Pages
-
-| Method | Path | Description | Status |
-|---|---|---|---|
-| GET | / | Home page | 200 |
-| GET | /menu-items | Menu list | 200, 400 |
-| GET | /menu-items/new | Create form | 200 |
-| POST | /menu-items | Create dish | 303, 400, 409 |
-| GET | /menu-items/:id | Dish details | 200, 404 |
-| GET | /menu-items/:id/edit | Edit form | 200, 404 |
-| POST | /menu-items/:id | Update dish | 303, 400, 404, 409 |
-| POST | /menu-items/:id/delete | Delete dish | 303, 404 |
-| GET | /calculator | Delivery calculator | 200 |
-| POST | /calculator | Calculate delivery cost | 200, 400 |
-| GET | /about | Project information | 200 |
-
-## JSON API Endpoints
-
-| Method | Endpoint | Description | Status |
-|---|---|---|---|
-| GET | /api/menu-items | List menu items | 200, 400 |
-| GET | /api/menu-items/:id | Retrieve one item | 200, 404 |
-| GET | /api/calculate | Calculate delivery cost | 200, 400 |
-
-## Search, Filtering and Sorting
-
-Supported query parameters:
-
-| Parameter | Description |
-|---|---|
-| q | Case-insensitive name search |
-| category | Filter by category |
-| sort | name, price or weightG |
-| order | asc or desc |
-
-Example:
-
-```text
-GET /api/menu-items?category=dessert&sort=price&order=desc
-```
-
-Invalid query values return 400 Bad Request.
-
-## Business Rule
-
-Menu item names must be unique regardless of letter case.
-
-The service layer checks for duplicate names during
-creation and updating. Duplicate names return
-409 Conflict with an error message.
-
-## Middleware
-
-- Logger: records method, URL, status and duration.
-- validate(schema): validates submitted data.
-- loadItem: loads a menu item by its ID.
-- notFound: handles unknown routes.
-- errorHandler: handles HTML and JSON error responses.
-
-## Delivery Calculator
-
-The original calculation logic from Assignment 1
-is reused without modifications.
-
-- Base delivery fee: 500 KZT.
-- Each kilometre beyond 3 km adds 150 KZT.
-- Rush hour multiplies the delivery fee by 1.5.
-- Orders over 15,000 KZT receive free delivery.
-- STUDENT10 provides a 10% discount.
-- Tips are calculated as a percentage of the subtotal.
-
-Example API request:
-
-```text
-GET /api/calculate?subtotal=5000&distance=2&rushHour=false&tip=0
-```
-
-Expected total: 5500 KZT.
-
-## Security
-
-User input is validated on the server.
-
-EJS escaped output is used to display user-provided data.
-The XSS test demonstrates that a script entered as a dish
-name is displayed as text instead of being executed.
-
-## Testing
-
-The six calculator unit tests from Assignment 1 pass.
-
-Manual testing was performed using the browser and
-Postman, including CRUD operations, filtering,
-sorting, validation, duplicate names, error handling
-and XSS protection.
-
-## Screenshots
-
-### Search, Filtering and Sorting
-
-![Menu filters](screenshots/list-filters.png)
-
-### Form Validation
-
-![Validation errors](screenshots/form-errors.png)
-
-### Dish Details
-
-![Dish details](screenshots/details.png)
-
-### 404 Not Found
-
-![404 error](screenshots/404.png)
-
-### XSS Protection
-
-![XSS test](screenshots/xss-test.png)
-
-### Successful Deletion
-
-![Delete success](screenshots/delete-success.png)
-
-## Decisions
-
-I separated routes, controllers, services and repositories
-to make the application easier to maintain.
-I used a reusable validation middleware for creating
-and updating menu items.
-The Post/Redirect/Get pattern prevents repeated form
-submission when refreshing successful CRUD pages.
-I used EJS partials to maintain a consistent interface.
-The original calculator module was preserved to reuse
-existing functionality and unit tests.
-
-## Previous Assignment
-
-Assignment 1 is available under the Git tag `a1-final`.
+- Assignment 1: a1-final
+- Assignment 2: a2-final
