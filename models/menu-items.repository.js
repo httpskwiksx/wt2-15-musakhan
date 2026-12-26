@@ -86,11 +86,60 @@ async function remove(id) {
 
     return result.rowCount > 0;
 }
+async function findFiltered({ q, category, sort, order, page, limit }) {
+    const columns = {
+        name: 'name',
+        price: 'price',
+        weightG: 'weight_g'
+    };
 
+    const column = columns[sort];
+    const direction = order === 'desc' ? 'DESC' : 'ASC';
+
+    const where = `
+        WHERE ($1::text = '' OR name ILIKE '%' || $1 || '%')
+        AND ($2::text = '' OR category = $2)
+    `;
+
+    const params = [q, category];
+
+    let sql = `
+        SELECT * FROM menu_items
+        ${where}
+        ORDER BY ${column} ${direction}, id ASC
+    `;
+
+    if (limit !== null) {
+        sql += ' LIMIT $3 OFFSET $4';
+        params.push(limit, (page - 1) * limit);
+    }
+
+    const result = await pool.query(sql, params);
+    const data = result.rows.map(mapItem);
+
+    if (limit === null) {
+        return data;
+    }
+
+    const count = await pool.query(
+        `SELECT COUNT(*) FROM menu_items ${where}`,
+        [q, category]
+    );
+
+    return {
+        data,
+        meta: {
+            page,
+            limit,
+            total: Number(count.rows[0].count)
+        }
+    };
+}
 module.exports = {
     findAll,
     findById,
     create,
     update,
-    remove
+    remove,
+    findFiltered
 };

@@ -15,7 +15,7 @@ function createError(message, code) {
 
     return error;
 }
-async function getAll(query = {}) {
+async function getAll(query = {}, paginate = false) {
     const {
         q = '',
         category = '',
@@ -39,33 +39,28 @@ async function getAll(query = {}) {
         throw createError('Invalid sort order', 'ValidationError');
     }
 
-    let items = await repository.findAll();
+    let page = 1;
+    let limit = null;
 
-    if (q.trim()) {
-        items = items.filter(item =>
-            item.name.toLowerCase().includes(
-                q.trim().toLowerCase()
-            )
-        );
+    if (paginate) {
+        page = Number(query.page ?? 1);
+        limit = Number(query.limit ?? 10);
+
+        if (!Number.isSafeInteger(page) || page < 1 ||
+            !Number.isInteger(limit) || limit < 1 || limit > 50 ||
+            !Number.isSafeInteger((page - 1) * limit)) {
+            throw createError('Invalid pagination', 'ValidationError');
+        }
     }
 
-    if (category) {
-        items = items.filter(item =>
-            item.category === category
-        );
-    }
-
-    items.sort((a, b) => {
-        const comparison = sort === 'name'
-            ? a.name.localeCompare(b.name)
-            : a[sort] - b[sort];
-
-        return order === 'asc'
-            ? comparison
-            : -comparison;
+    return repository.findFiltered({
+        q: q.trim(),
+        category,
+        sort,
+        order,
+        page,
+        limit
     });
-
-    return items;
 }
 async function getById(id) {
     const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

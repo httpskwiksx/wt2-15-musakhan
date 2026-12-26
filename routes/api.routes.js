@@ -1,12 +1,24 @@
 const express = require('express');
 const controller = require('../controllers/menu-items.controller');
 const loadItem = require('../middlewares/load-item');
+const validate = require('../middlewares/validate');
+const menuItemSchema = require('../middlewares/menu-item.schema');
 const calculatorController = require('../controllers/calculator.controller');
 
 const router = express.Router();
 
 router.get('/menu-items', controller.list);
 router.get('/menu-items/:id', loadItem, controller.show);
+
+router.post('/menu-items',
+    validate(menuItemSchema), controller.create);
+
+router.put('/menu-items/:id',
+    loadItem, validate(menuItemSchema), controller.update);
+
+router.delete('/menu-items/:id',
+    loadItem, controller.remove);
+
 router.get('/calculate', calculatorController.calculateApi);
 
 module.exports = router;
