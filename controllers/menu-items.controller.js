@@ -1,5 +1,5 @@
 const service = require('../services/menu-items.service');
-const weatherService = require('../services/weather.service');
+const weatherService = require('../services/weather.client');
 
 async function list(req, res) {
     const isApi = req.originalUrl.startsWith('/api/');
