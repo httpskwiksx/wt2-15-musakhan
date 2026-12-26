@@ -15,9 +15,14 @@ async function list(req, res) {
     });
 }
 
-function show(req, res) {
+async function show(req, res) {
     if (req.originalUrl.startsWith('/api/')) {
-        return res.json(req.item);
+        const orderItems = await service.getOrderItems(req.item.id);
+
+        return res.json({
+            ...req.item,
+            orderItems
+        });
     }
 
     return res.render('menu-items/show', {
@@ -103,6 +108,15 @@ function prepareEditForm(req, res, next) {
 
     next();
 }
+async function orderItems(req, res) {
+    const items = await service.getOrderItems(req.item.id);
+    return res.json(items);
+}
+
+async function salesReport(req, res) {
+    const report = await service.getSalesReport();
+    return res.json(report);
+}
 module.exports = {
     list,
     show,
@@ -112,5 +126,7 @@ module.exports = {
     update,
     remove,
     prepareCreateForm,
-    prepareEditForm
+    prepareEditForm,
+    orderItems,
+    salesReport
 };

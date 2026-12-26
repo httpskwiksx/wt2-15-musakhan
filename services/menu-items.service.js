@@ -114,6 +114,14 @@ async function remove(id) {
     return repository.remove(id);
 }
 
+async function getOrderItems(id) {
+    return repository.findOrderItems(id);
+}
+
+async function getSalesReport() {
+    return repository.getSalesReport();
+}
+
 module.exports = {
     categories,
     sortFields,
@@ -121,5 +129,7 @@ module.exports = {
     getById,
     create,
     update,
-    remove
+    remove,
+    getOrderItems,
+    getSalesReport,
 };

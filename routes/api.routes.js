@@ -21,4 +21,9 @@ router.delete('/menu-items/:id',
 
 router.get('/calculate', calculatorController.calculateApi);
 
+router.get('/menu-items/:id/order-items',
+    loadItem, controller.orderItems);
+
+router.get('/reports/sales', controller.salesReport);
+
 module.exports = router;

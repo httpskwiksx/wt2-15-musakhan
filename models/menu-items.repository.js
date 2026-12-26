@@ -135,11 +135,44 @@ async function findFiltered({ q, category, sort, order, page, limit }) {
         }
     };
 }
+async function findOrderItems(id) {
+    const result = await pool.query(`
+        SELECT oi.id,
+               oi.order_id AS "orderId",
+               oi.quantity,
+               oi.unit_price::float AS "unitPrice",
+               o.customer_email AS "customerEmail",
+               o.status,
+               oi.created_at AS "createdAt"
+        FROM order_items oi
+        JOIN orders o ON oi.order_id = o.id
+        WHERE oi.menu_item_id = $1
+    `, [id]);
+
+    return result.rows;
+}
+
+async function getSalesReport() {
+    const result = await pool.query(`
+        SELECT m.id, m.name,
+               COALESCE(SUM(oi.quantity), 0)::int AS "totalQuantity",
+               COALESCE(SUM(oi.quantity * oi.unit_price), 0)::float
+                   AS revenue
+        FROM menu_items m
+        LEFT JOIN order_items oi ON m.id = oi.menu_item_id
+        GROUP BY m.id, m.name
+        ORDER BY revenue DESC
+    `);
+
+    return result.rows;
+}
 module.exports = {
     findAll,
     findById,
     create,
     update,
     remove,
-    findFiltered
+    findFiltered,
+    findOrderItems,
+    getSalesReport,
 };
