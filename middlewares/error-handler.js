@@ -1,8 +1,25 @@
 function errorHandler(err, req, res, next) {
+    console.log('ERROR CODE:', err.code);
+    console.log('ERROR STATUS:', err.status);
     if (res.headersSent) {
         return next(err);
     }
+    const databaseErrors = {
+        '23505': ['Conflict', 'Duplicate record'],
+        '23503': ['Conflict', 'Record is referenced'],
+        '23001': ['Conflict', 'Record is referenced'],
+        '23514': ['ValidationError', 'Invalid value'],
+        '22P02': ['ValidationError', 'Invalid input']
+    };
 
+    if (Object.hasOwn(databaseErrors, err.code)) {
+        console.error(err.message);
+
+        const [code, message] = databaseErrors[err.code];
+
+        err.code = code;
+        err.message = message;
+    }
     const statuses = {
         ValidationError: 400,
         NotFound: 404,
