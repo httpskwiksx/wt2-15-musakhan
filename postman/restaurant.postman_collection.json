@@ -1,0 +1,590 @@
+{
+  "info": {
+    "name": "WT2 A3 – Restaurant and Food Delivery",
+    "description": "Run Main tests in order with seeded database and normal upstream. Run Upstream failure folder separately with intentionally invalid server GEOCODING_URL. Create order transaction adds a real test order to local database.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Main tests",
+      "item": [
+        {
+          "name": "List – paginated",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/menu-items?page=1&limit=3"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"List and pagination shape\", function () { const j=pm.response.json(); pm.expect(j.data).to.be.an(\"array\"); pm.expect(j.data.length).to.be.at.most(3); pm.expect(j.meta.page).to.eql(1); pm.expect(j.meta.limit).to.eql(3); pm.expect(j.meta.total).to.be.a(\"number\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search, category and sort",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/menu-items?q=cake&category=dessert&sort=price&order=desc"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Filtered and sorted list\", function () { const j=pm.response.json(); pm.expect(j.data).to.be.an(\"array\"); pm.expect(j.meta.total).to.be.a(\"number\"); pm.expect(j.data.length).to.be.above(0); j.data.forEach(x=>{pm.expect(x.name.toLowerCase()).to.include(\"cake\"); pm.expect(x.category).to.eql(\"dessert\");}); for(let i=1;i<j.data.length;i++) pm.expect(j.data[i-1].price).to.be.at.least(j.data[i].price); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get dish with related records",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/menu-items/{{seedId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Menu item shape\", function () { const j = pm.response.json(); pm.expect(j.id).to.be.a(\"string\"); pm.expect(j.name).to.be.a(\"string\"); pm.expect(j.price).to.be.a(\"number\"); });",
+                  "pm.test(\"Related records shape\", function () { const j=pm.response.json(); pm.expect(j.orderItems).to.be.an(\"array\"); pm.expect(j.orderItems.length).to.be.above(0); pm.expect(j.orderItems[0]).to.have.property(\"orderId\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create dish",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/menu-items",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{testName}}\",\n  \"category\": \"main\",\n  \"price\": 2500,\n  \"weightG\": 350,\n  \"isVegetarian\": false,\n  \"available\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"createdId\");",
+                  "pm.collectionVariables.set(\"testName\",\"Postman Burger \"+Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Menu item shape\", function () { const j = pm.response.json(); pm.expect(j.id).to.be.a(\"string\"); pm.expect(j.name).to.be.a(\"string\"); pm.expect(j.price).to.be.a(\"number\"); });",
+                  "pm.test(\"Location header and save ID\", function () { const j=pm.response.json(); pm.expect(pm.response.headers.get(\"Location\")).to.eql(\"/api/menu-items/\"+j.id); pm.collectionVariables.set(\"createdId\",j.id); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get created dish",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/menu-items/{{createdId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Menu item shape\", function () { const j = pm.response.json(); pm.expect(j.id).to.be.a(\"string\"); pm.expect(j.name).to.be.a(\"string\"); pm.expect(j.price).to.be.a(\"number\"); });",
+                  "pm.test(\"Created ID matches\", function () { pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get(\"createdId\")); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Duplicate dish – 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/menu-items",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{testName}}\",\n  \"category\": \"main\",\n  \"price\": 2500,\n  \"weightG\": 350,\n  \"isVegetarian\": false,\n  \"available\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", function () { pm.response.to.have.status(409); });",
+                  "pm.test(\"Error response shape\", function () { const j = pm.response.json(); pm.expect(j.error).to.be.a(\"string\"); pm.expect(j.message).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update dish",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/menu-items/{{createdId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{testName}}\",\n  \"category\": \"main\",\n  \"price\": 3000,\n  \"weightG\": 350,\n  \"isVegetarian\": false,\n  \"available\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Menu item shape\", function () { const j = pm.response.json(); pm.expect(j.id).to.be.a(\"string\"); pm.expect(j.name).to.be.a(\"string\"); pm.expect(j.price).to.be.a(\"number\"); });",
+                  "pm.test(\"Updated price\", function () { pm.expect(pm.response.json().price).to.eql(3000); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete created dish",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/menu-items/{{createdId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", function () { pm.response.to.have.status(204); });",
+                  "pm.test(\"Empty response body\", function () { pm.expect(pm.response.text()).to.eql(\"\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Deleted dish – 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/menu-items/{{createdId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Error response shape\", function () { const j = pm.response.json(); pm.expect(j.error).to.be.a(\"string\"); pm.expect(j.message).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing required fields – 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/menu-items",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Error response shape\", function () { const j = pm.response.json(); pm.expect(j.error).to.be.a(\"string\"); pm.expect(j.message).to.be.a(\"string\"); });",
+                  "pm.test(\"Validation fields\", function () { pm.expect(pm.response.json().fields).to.have.property(\"name\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid UUID – 400",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/menu-items/abc"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Error response shape\", function () { const j = pm.response.json(); pm.expect(j.error).to.be.a(\"string\"); pm.expect(j.message).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid pagination – 400",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/menu-items?limit=51"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Error response shape\", function () { const j = pm.response.json(); pm.expect(j.error).to.be.a(\"string\"); pm.expect(j.message).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete referenced dish – 409",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/menu-items/{{seedId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", function () { pm.response.to.have.status(409); });",
+                  "pm.test(\"Error response shape\", function () { const j = pm.response.json(); pm.expect(j.error).to.be.a(\"string\"); pm.expect(j.message).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List order items",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/menu-items/{{seedId}}/order-items"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Order items array\", function () { const j=pm.response.json(); pm.expect(j).to.be.an(\"array\"); pm.expect(j.length).to.be.above(0); pm.expect(j[0]).to.have.property(\"orderId\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create order transaction",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/menu-items/{{seedId}}/order-items",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerEmail\": \"postman@example.com\",\n  \"quantity\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Created order item shape\", function () { const j=pm.response.json(); pm.expect(j.id).to.be.a(\"string\"); pm.expect(j.order_id).to.be.a(\"string\"); pm.expect(j.quantity).to.eql(2); pm.expect(j.menu_item_id).to.eql(pm.environment.get(\"seedId\")); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid quantity – 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/menu-items/{{seedId}}/order-items",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerEmail\": \"postman@example.com\",\n  \"quantity\": -1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Error response shape\", function () { const j = pm.response.json(); pm.expect(j.error).to.be.a(\"string\"); pm.expect(j.message).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sales report",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/reports/sales"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Sales report shape\", function () { const j=pm.response.json(); pm.expect(j).to.be.an(\"array\"); pm.expect(j.length).to.be.above(0); pm.expect(j[0].totalQuantity).to.be.a(\"number\"); pm.expect(j[0].revenue).to.be.a(\"number\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "External weather",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/external/weather?q=Astana"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Clean weather shape\", function () { const j=pm.response.json(); pm.expect(j.city).to.be.a(\"string\"); pm.expect(j.temperature).to.be.a(\"number\"); pm.expect(j.deliverySurcharge).to.be.a(\"number\"); pm.expect(j.cached).to.be.a(\"boolean\"); pm.expect(Object.keys(j).length).to.be.at.most(10); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "External weather cache",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/external/weather?q=Astana"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Cached weather shape\", function () { const j=pm.response.json(); pm.expect(j.city).to.be.a(\"string\"); pm.expect(j.cached).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Detail with external enrichment",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/menu-items/{{seedId}}?include=external&city=Astana"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Menu item shape\", function () { const j = pm.response.json(); pm.expect(j.id).to.be.a(\"string\"); pm.expect(j.name).to.be.a(\"string\"); pm.expect(j.price).to.be.a(\"number\"); });",
+                  "pm.test(\"External enrichment shape\", function () { const j=pm.response.json(); pm.expect(j.external.city).to.be.a(\"string\"); pm.expect(j.external.deliverySurcharge).to.be.a(\"number\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid city – 400",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/external/weather?q="
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Error response shape\", function () { const j = pm.response.json(); pm.expect(j.error).to.be.a(\"string\"); pm.expect(j.message).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown city – 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/external/weather?q=zzzzzzzzqqqqxxxx987654321"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Error response shape\", function () { const j = pm.response.json(); pm.expect(j.error).to.be.a(\"string\"); pm.expect(j.message).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Upstream failure (run separately)",
+      "item": [
+        {
+          "name": "Upstream unavailable – 502",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/external/weather?q=Astana",
+            "description": "Run separately: set GEOCODING_URL=http://127.0.0.1:1 in server .env, restart server, send request, then restore real URL and restart."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 502\", function () { pm.response.to.have.status(502); });",
+                  "pm.test(\"Error response shape\", function () { const j = pm.response.json(); pm.expect(j.error).to.be.a(\"string\"); pm.expect(j.message).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "createdId",
+      "value": ""
+    },
+    {
+      "key": "testName",
+      "value": ""
+    }
+  ]
+}

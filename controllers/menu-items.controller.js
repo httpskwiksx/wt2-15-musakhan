@@ -1,9 +1,11 @@
 const service = require('../services/menu-items.service');
+const weatherService = require('../services/weather.client');
 
 async function list(req, res) {
-    const items = await service.getAll(req.query);
+    const isApi = req.originalUrl.startsWith('/api/');
+    const items = await service.getAll(req.query, isApi);
 
-    if (req.originalUrl.startsWith('/api/')) {
+    if (isApi) {
         return res.json(items);
     }
 
@@ -14,9 +16,22 @@ async function list(req, res) {
     });
 }
 
-function show(req, res) {
+async function show(req, res) {
     if (req.originalUrl.startsWith('/api/')) {
-        return res.json(req.item);
+        const orderItems = await service.getOrderItems(req.item.id);
+
+        const data = {
+            ...req.item,
+            orderItems
+        };
+
+        if (req.query.include === 'external') {
+            data.external = await weatherService.getWeather(
+                req.query.city ?? 'Astana'
+            );
+        }
+
+        return res.json(data);
     }
 
     return res.render('menu-items/show', {
@@ -46,6 +61,12 @@ function editForm(req, res) {
 async function create(req, res) {
     const item = await service.create(req.validated);
 
+    if (req.originalUrl.startsWith('/api/')) {
+        return res.status(201)
+            .location('/api/menu-items/' + item.id)
+            .json(item);
+    }
+
     return res.redirect(
         303, '/menu-items/' + item.id + '?msg=created'
     );
@@ -57,12 +78,21 @@ async function update(req, res) {
         req.validated
     );
 
+    if (req.originalUrl.startsWith('/api/')) {
+        return res.status(200).json(item);
+    }
+
     return res.redirect(
         303, '/menu-items/' + item.id + '?msg=updated'
     );
 }
+
 async function remove(req, res) {
     await service.remove(req.item.id);
+
+    if (req.originalUrl.startsWith('/api/')) {
+        return res.status(204).end();
+    }
 
     return res.redirect(303, '/menu-items?msg=deleted');
 }
@@ -87,6 +117,23 @@ function prepareEditForm(req, res, next) {
 
     next();
 }
+async function orderItems(req, res) {
+    const items = await service.getOrderItems(req.item.id);
+    return res.json(items);
+}
+
+async function salesReport(req, res) {
+    const report = await service.getSalesReport();
+    return res.json(report);
+}
+async function createOrderItem(req, res) {
+    const item = await service.createOrderItem(
+        req.item.id,
+        req.body
+    );
+
+    return res.status(201).json(item);
+}
 module.exports = {
     list,
     show,
@@ -96,5 +143,8 @@ module.exports = {
     update,
     remove,
     prepareCreateForm,
-    prepareEditForm
+    prepareEditForm,
+    orderItems,
+    salesReport,
+    createOrderItem,
 };
