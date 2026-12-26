@@ -1,4 +1,5 @@
 const service = require('../services/menu-items.service');
+const weatherService = require('../services/weather.service');
 
 async function list(req, res) {
     const isApi = req.originalUrl.startsWith('/api/');
@@ -19,10 +20,18 @@ async function show(req, res) {
     if (req.originalUrl.startsWith('/api/')) {
         const orderItems = await service.getOrderItems(req.item.id);
 
-        return res.json({
+        const data = {
             ...req.item,
             orderItems
-        });
+        };
+
+        if (req.query.include === 'external') {
+            data.external = await weatherService.getWeather(
+                req.query.city ?? 'Astana'
+            );
+        }
+
+        return res.json(data);
     }
 
     return res.render('menu-items/show', {
